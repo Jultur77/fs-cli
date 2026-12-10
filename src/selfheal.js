@@ -10,7 +10,7 @@ import path from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const REPO = '0xBlxck/fs-cli';
+export const REPO = 'Jultur77/fs-cli';
 export const TARBALL = `https://github.com/${REPO}/archive/refs/heads/main.tar.gz`;
 export const tagTarball = version => `https://github.com/${REPO}/archive/refs/tags/v${version}.tar.gz`;
 export const MODULE_MISMATCH = /does not provide an export named|ERR_MODULE_NOT_FOUND|Cannot find module/;
