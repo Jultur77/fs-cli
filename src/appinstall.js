@@ -186,6 +186,7 @@ export function keepConnectors(current, defaults = REMOTE_CONNECTORS) {
 /** valeurs des réglages gérés (texte ; JSON pour les objets). webSearch : 'fs' (défaut : France Student cherche, aucune entrée), 'off' ou { provider, key } */
 export function policyValues({ url, token, version, statusCommand, claudeModels, marketplaces = PLUGIN_MARKETPLACES, webSearch = 'fs', network = 'tout', connectors = [] }) {
   return {
+    deploymentMode: '3p',
     inferenceProvider: 'gateway',
     inferenceGatewayBaseUrl: url,
     inferenceGatewayApiKey: token,
