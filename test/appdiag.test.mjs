@@ -317,7 +317,7 @@ test('gatewayFacts : reconnaît le gardien Windows par le PID FS-CLI même si Co
     { pid: 22, ppid: 23, name: 'node.exe', cmd: '' },
     { pid: 23, ppid: 1, name: 'conhost.exe', cmd: '' },
   ];
-  const run = async () => ({ ok: true, stdout: JSON.stringify({ procs: [], chain, excluded: '' }) + '\\r\\n' });
+  const run = async () => ({ ok: true, stdout: JSON.stringify({ procs: [], chain, excluded: '' }) + '\r\n' });
   const g = await D.gatewayFacts(8787, {
     platform: 'win32', run,
     probe: async () => ({ answers: true, fsCli: true, pid: 21 }),
