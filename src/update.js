@@ -243,7 +243,13 @@ export async function updateAll(deps = {}) {
   }
   const app = deps.app !== undefined ? deps.app : (deps.run ? null : await realApp(platform));
   // Windows : la passerelle de l'app est arrêtée pendant npm (relancée plus bas), sinon des fichiers peuvent rester d'avant
-  if (app?.stop && platform === 'win32' && !git) await app.stop().catch(() => false);
+  if (app?.stop && platform === 'win32' && !git) {
+    const stopped = await app.stop().catch(() => false);
+    if (!stopped) {
+      log('ÉCHEC : la passerelle Claude n\'a pas libéré son port ; mise à jour annulée pour ne pas modifier ses fichiers pendant qu\'elle tourne.');
+      return 1;
+    }
+  }
   if (git) {
     log(`1/2  FS-CLI (git pull dans ${root})…`);
     // git.exe lancé directement (pas de shell) ; cwd plutôt que « -C chemin » : le dossier peut contenir des espaces
