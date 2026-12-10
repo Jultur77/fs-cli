@@ -504,8 +504,8 @@ export async function restartGateway(port = A.appPort()) {
   if (await startupBroken()) await repairStartup();
   const app = await (await import('./update.js')).realApp(PLAT).catch(() => null);
   if (!app) return false;
-  await app.restart().catch(() => false);
-  return waitPort(port, 30);
+  const restarted = await app.restart().catch(() => false);
+  return restarted && waitPort(port, 30);
 }
 
 /**
