@@ -46,9 +46,10 @@ test('plan : réglages complets de l\'app, programme de ligne d\'état sous Prog
   const p = A.planInstall({ fsHome: home, node: 'C:\\Program Files\\nodejs\\node.exe', cliJs: 'C:\\fs\\cli.js', token: 'jeton', version: '9.9.9',
     claudeModels: A.claudeModelsFrom(null), env: { ProgramFiles: 'C:\\Program Files' } });
   assert.equal(p.url, 'http://127.0.0.1:8787');
-  assert.deepEqual(Object.keys(p.values).sort(), ['allowedPluginMarketplaces', 'claudeAiImport', 'coworkEgressAllowedHosts', 'deploymentMode', 'inferenceGatewayApiKey', 'inferenceGatewayAuthScheme', 'inferenceGatewayBaseUrl', 'inferenceModels',
+  assert.deepEqual(Object.keys(p.values).sort(), ['allowedPluginMarketplaces', 'claudeAiImport', 'coworkEgressAllowedHosts', 'deploymentMode', 'disableDeploymentModeChooser', 'inferenceGatewayApiKey', 'inferenceGatewayAuthScheme', 'inferenceGatewayBaseUrl', 'inferenceModels',
     'inferenceProvider', 'managedMcpServers', 'organizationAnnouncement', 'sessionStatusLine'].sort());
   assert.equal(p.values.deploymentMode, '3p');
+  assert.equal(p.values.disableDeploymentModeChooser, 'true');
   assert.equal(p.values.inferenceProvider, 'gateway');
   assert.equal(p.values.inferenceGatewayApiKey, 'jeton');
   assert.deepEqual(JSON.parse(p.values.sessionStatusLine), { command: 'C:\\Program Files\\FS-CLI\\statusline.cmd' });
