@@ -187,6 +187,7 @@ export function keepConnectors(current, defaults = REMOTE_CONNECTORS) {
 export function policyValues({ url, token, version, statusCommand, claudeModels, marketplaces = PLUGIN_MARKETPLACES, webSearch = 'fs', network = 'tout', connectors = [] }) {
   return {
     deploymentMode: '3p',
+    disableDeploymentModeChooser: JSON.stringify(true),
     inferenceProvider: 'gateway',
     inferenceGatewayBaseUrl: url,
     inferenceGatewayApiKey: token,
