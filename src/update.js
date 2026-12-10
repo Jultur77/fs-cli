@@ -143,11 +143,11 @@ export async function realApp(platform) {
   if (!fs.existsSync(lnk)) return null;
   const port = A.appPort();
   // Fallback pour les versions qui n'envoient pas encore leur PID dans l'en-tête HTTP.
-  const killGateways = `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'gateway.*--fs-port[ =]"? ${port}(\\D|$)' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  const killGateways = `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'gateway.*--fs-port[ =]"?${port}(\\D|$)' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
   const ps = script => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8', windowsHide: true, timeout: 60_000 });
   const portIsFree = script => {
     const r = ps(script);
-    return r.status === 0 && /\\bfree\\b/.test(String(r.stdout || '').trim().split(/\\r?\\n/).at(-1) || '');
+    return r.status === 0 && /\bfree\b/.test(String(r.stdout || '').trim().split(/\r?\n/).at(-1) || '');
   };
   /** Arrête uniquement le serveur FS-CLI dont le PID a été confirmé par son en-tête HTTP, et son gardien Node éventuel. */
   const stopVerifiedPid = pid => {
@@ -206,7 +206,7 @@ $s = (New-Object -ComObject WScript.Shell).CreateShortcut(${q(lnk)})
 Start-Process -FilePath $s.TargetPath -ArgumentList $s.Arguments -WorkingDirectory $s.WorkingDirectory -WindowStyle Hidden
 'ok'`;
       const r = ps(script);
-      return r.status === 0 && /\\bok\\b/.test(String(r.stdout || ''));
+      return r.status === 0 && /\bok\b/.test(String(r.stdout || ''));
     },
   };
 }
