@@ -139,12 +139,14 @@ export function diagnose(f, { now = Date.now() } = {}) {
   else if (f.settings.url !== url) add('warn', 'Réglages de l\'app', `l'app parle à ${f.settings.url || '?'} au lieu de ${url}`, 'fs-cli app-install');
   else add('ok', 'Réglages de l\'app', `branchée sur ${url}${f.settings.version ? ` (posés par FS-CLI ${f.settings.version})` : ''}`);
 
-  // 1 ter. le mode effectif doit être forcé sur 3P : sinon Claude peut rester en 1P et ignorer la passerelle.
+  // 1 ter. réglages de forçage 3P : deploymentMode est récent ; le verrou historique couvre les anciennes versions.
   if (f.settings) {
-    if (String(f.settings.deploymentMode || '').toLowerCase() === '3p') add('ok', 'Mode de déploiement', '3P forcé : Claude utilise le fournisseur France Student');
-    else add('bad', 'Mode de déploiement', String(f.settings.deploymentMode || '').toLowerCase() === '1p'
-      ? '1P configuré : Claude ignore les réglages du fournisseur France Student'
-      : 'mode 3P non forcé : Claude peut continuer à utiliser Anthropic', 'fs-cli app-install (écrit deploymentMode=3p, puis relance Claude)');
+    const mode = String(f.settings.deploymentMode || '').toLowerCase();
+    const chooserLocked = f.settings.disableDeploymentModeChooser === true || String(f.settings.disableDeploymentModeChooser || '').toLowerCase() === 'true';
+    if (mode === '1p') add('bad', 'Forçage du mode 3P', 'deploymentMode=1p : Claude ignore les réglages du fournisseur France Student', 'fs-cli app-install (réécrit les réglages gérés)');
+    else if (mode === '3p') add('ok', 'Forçage du mode 3P', 'deploymentMode=3p présent dans les réglages gérés');
+    else if (chooserLocked) add('ok', 'Forçage du mode 3P', 'verrouillage de compatibilité présent (disableDeploymentModeChooser=true)');
+    else add('bad', 'Forçage du mode 3P', 'aucun réglage ne force Claude à quitter le mode 1P', 'fs-cli app-install (écrit deploymentMode=3p et le verrou de compatibilité)');
   }
 
   // 1 bis. l'app les a-t-elle lus ? (elle ne les lit qu'à son démarrage ; vu sur Discord : tout vert, zéro demande)
@@ -345,7 +347,7 @@ export function windowsFactsScript({ lnk, appId, approvedRead }) {
   const q = s => `'${String(s).replace(/'/g, "''")}'`;
   return `[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $o = @{}
-try { $p = Get-ItemProperty 'HKLM:\\SOFTWARE\\Policies\\Claude' -ErrorAction Stop; $o.settings = @{ deploymentMode = [string]$p.deploymentMode; url = [string]$p.inferenceGatewayBaseUrl; announcement = [string]$p.organizationAnnouncement; models = [string]$p.inferenceModels; egress = $(if ($p.PSObject.Properties.Name -contains 'coworkEgressAllowedHosts') { [string]$p.coworkEgressAllowedHosts } else { $null }) } } catch { $o.settings = $null }
+try { $p = Get-ItemProperty 'HKLM:\\SOFTWARE\\Policies\\Claude' -ErrorAction Stop; $o.settings = @{ deploymentMode = [string]$p.deploymentMode; disableDeploymentModeChooser = [string]$p.disableDeploymentModeChooser; url = [string]$p.inferenceGatewayBaseUrl; announcement = [string]$p.organizationAnnouncement; models = [string]$p.inferenceModels; egress = $(if ($p.PSObject.Properties.Name -contains 'coworkEgressAllowedHosts') { [string]$p.coworkEgressAllowedHosts } else { $null }) } } catch { $o.settings = $null }
 if (Test-Path -LiteralPath ${q(lnk)}) { $s = (New-Object -ComObject WScript.Shell).CreateShortcut(${q(lnk)}); $o.startup = @{ target = [string]$s.TargetPath; args = [string]$s.Arguments } } else { $o.startup = $null }
 $o.approved = $(${approvedRead})
 try { $o.app = @{ installed = ((Get-StartApps | Where-Object { $_.AppID -eq ${q(appId)} } | Measure-Object).Count -gt 0); running = (@(Get-Process -Name claude -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\\WindowsApps\\Claude_*' }).Count -gt 0) } } catch { $o.app = $null }
@@ -371,7 +373,7 @@ export async function collectFacts({ platform = process.platform } = {}) {
     const { APP_ID } = await import('./apprefresh.js');
     const j = lastJson((await psRun(run, windowsFactsScript({ lnk: path.join(A.shortcutDirs().startupDir, A.STARTUP_NAME), appId: APP_ID, approvedRead: A.startupApprovedReadScript() }))).stdout);
     const stamp = A.readSettingsStamp();
-    if (j.settings) f.settings = { deploymentMode: j.settings.deploymentMode, url: j.settings.url, version: announcedVersion(j.settings.announcement), models: policyModels(j.settings.models), egress: j.settings.egress == null ? null : policyModels(j.settings.egress), t: stamp?.t ?? null };
+    if (j.settings) f.settings = { deploymentMode: j.settings.deploymentMode, disableDeploymentModeChooser: j.settings.disableDeploymentModeChooser, url: j.settings.url, version: announcedVersion(j.settings.announcement), models: policyModels(j.settings.models), egress: j.settings.egress == null ? null : policyModels(j.settings.egress), t: stamp?.t ?? null };
     if (j.startup) {
       const t = startupTargets(j.startup.target, j.startup.args) || {};
       f.startup = { kind: 'raccourci du dossier Démarrage', node: t.node, cliJs: t.cliJs, nodeExists: exists(t.node), cliExists: exists(t.cliJs), supervised: false,
@@ -388,7 +390,7 @@ export async function collectFacts({ platform = process.platform } = {}) {
     try {
       if (file && fs.existsSync(file)) p = platform === 'darwin' ? JSON.parse((await run('/usr/bin/plutil', ['-convert', 'json', '-o', '-', file])).stdout) : JSON.parse(fs.readFileSync(file, 'utf8'));
     } catch {}
-    if (p) f.settings = { deploymentMode: p.deploymentMode, url: p.inferenceGatewayBaseUrl, version: announcedVersion(p.organizationAnnouncement), models: policyModels(p.inferenceModels), egress: p.coworkEgressAllowedHosts === undefined ? null : policyModels(p.coworkEgressAllowedHosts) };
+    if (p) f.settings = { deploymentMode: p.deploymentMode, disableDeploymentModeChooser: p.disableDeploymentModeChooser, url: p.inferenceGatewayBaseUrl, version: announcedVersion(p.organizationAnnouncement), models: policyModels(p.inferenceModels), egress: p.coworkEgressAllowedHosts === undefined ? null : policyModels(p.coworkEgressAllowedHosts) };
     const up = X.userPaths(platform);
     const unit = exists(up.startup), auto = !!up.autostart && exists(up.autostart);
     if (unit || auto) {
