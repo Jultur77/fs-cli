@@ -265,7 +265,7 @@ En PowerShell : `$env:ANTHROPIC_BASE_URL="http://127.0.0.1:8787"; $env:ANTHROPIC
 
 ## Utiliser l'app Claude de bureau avec France Student (expérimental : Windows, macOS, Linux)
 
-L'app Claude officielle (chat, Cowork, Code) peut passer par la passerelle de FS-CLI, avec son mode « fournisseur tiers » prévu par Anthropic.
+L'app Claude officielle (chat, Cowork, Code) peut passer par la passerelle de FS-CLI, avec son mode « fournisseur tiers » prévu par Anthropic. L'installation force aussi le mode `3p` dans les réglages gérés, pour éviter qu'un ancien choix `1p` de Claude contourne la passerelle.
 
 ```powershell
 fs-cli app-install      # une fois : accord administrateur (Windows) ou mot de passe (macOS, Linux), l'app se relance
