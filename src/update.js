@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { verifyInstall, tagTarball } from './selfheal.js';
 import { HOME_DIR, VERSION } from './config.js';
 
-export const REPO = '0xBlxck/fs-cli';
+export const REPO = 'Jultur77/fs-cli';
 // Windows : npm.cmd et pas npm. Un Windows neuf bloque les scripts PowerShell, donc le lanceur npm.ps1 que PowerShell choisit
 // en premier (« l'exécution de scripts est désactivée sur ce système ») ; npm.cmd marche dans cmd, PowerShell et Git Bash.
 export const installCmd = (platform = process.platform) => `${platform === 'win32' ? 'npm.cmd' : 'npm'} install -g https://github.com/${REPO}/archive/refs/heads/main.tar.gz`;
@@ -141,21 +141,72 @@ export async function realApp(platform) {
   const A = await import('./appinstall.js');
   const lnk = path.join(A.shortcutDirs().startupDir, A.STARTUP_NAME);
   if (!fs.existsSync(lnk)) return null;
-  // passerelles de l'app (gardien compris) sur SON port (--port N de fs-cli app-install), pas 87870 pour 8787
-  const killGateways = `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'gateway.*--fs-port[ =]"?${A.appPort()}(\\D|$)' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  const port = A.appPort();
+  // Fallback pour les versions qui n'envoient pas encore leur PID dans l'en-tête HTTP.
+  const killGateways = `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'gateway.*--fs-port[ =]"? ${port}(\\D|$)' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
   const ps = script => spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8', windowsHide: true, timeout: 60_000 });
+  const portIsFree = script => {
+    const r = ps(script);
+    return r.status === 0 && /\\bfree\\b/.test(String(r.stdout || '').trim().split(/\\r?\\n/).at(-1) || '');
+  };
+  /** Arrête uniquement le serveur FS-CLI dont le PID a été confirmé par son en-tête HTTP, et son gardien Node éventuel. */
+  const stopVerifiedPid = pid => {
+    if (!Number.isSafeInteger(Number(pid)) || Number(pid) <= 0) return false;
+    const script = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
+$port = ${Number(port)}
+$gatewayPid = ${Number(pid)}
+$gateway = Get-CimInstance Win32_Process -Filter "ProcessId=$gatewayPid" -ErrorAction SilentlyContinue
+if (-not $gateway -or $gateway.Name -ine 'node.exe') {
+  $left = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+  if ($left.Count -eq 0) { 'free'; exit 0 }
+  'busy'; exit 1
+}
+$rootPid = $gatewayPid
+$parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($gateway.ParentProcessId)" -ErrorAction SilentlyContinue
+if ($parent -and $parent.Name -ieq 'node.exe') { $rootPid = [int]$parent.ProcessId }
+& "$env:SystemRoot\\System32\\taskkill.exe" /PID $rootPid /T /F | Out-Null
+$deadline = (Get-Date).AddSeconds(6)
+do {
+  $left = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+  if ($left.Count -eq 0) { 'free'; exit 0 }
+  Start-Sleep -Milliseconds 200
+} while ((Get-Date) -lt $deadline)
+'busy'
+exit 1`;
+    return portIsFree(script);
+  };
+  const stopGateway = async () => {
+    let info = null;
+    try { info = await (await import('./gateway/keeper.js')).probeInfo(port, { timeoutMs: 2500 }); } catch {}
+    if (info?.fsCli && info.pid) return stopVerifiedPid(info.pid);
+    if (info?.answers && !info.fsCli) return false; // un autre programme répond : ne pas le tuer
+    const script = `[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
+${killGateways}
+$deadline = (Get-Date).AddSeconds(6)
+do {
+  $left = @(Get-NetTCPConnection -LocalPort ${Number(port)} -State Listen -ErrorAction SilentlyContinue)
+  if ($left.Count -eq 0) { 'free'; exit 0 }
+  Start-Sleep -Milliseconds 200
+} while ((Get-Date) -lt $deadline)
+'busy'
+exit 1`;
+    return portIsFree(script);
+  };
   return {
-    /** arrêtée AVANT npm : ses fichiers ne bougent plus sous elle pendant la mise à jour (relancée par restart() après) */
-    async stop() { return /ok/.test(String(ps(`${killGateways}\nStart-Sleep -Milliseconds 800\n'ok'`).stdout || '')); },
+    /** arrêtée AVANT npm : le port doit être réellement libéré, sinon on n'écrase pas les fichiers sous la passerelle */
+    async stop() { return stopGateway(); },
     async restart() {
       try { (await import('./appinstall-run.js')).markSkillsPending(); } catch {}
+      if (!(await stopGateway())) return false;
       const q = s => `'${String(s).replace(/'/g, "''")}'`;
-      const script = `${killGateways}
-Start-Sleep -Milliseconds 500
+      const script = `$ErrorActionPreference = 'Stop'
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut(${q(lnk)})
 Start-Process -FilePath $s.TargetPath -ArgumentList $s.Arguments -WorkingDirectory $s.WorkingDirectory -WindowStyle Hidden
 'ok'`;
-      return /ok/.test(String(ps(script).stdout || ''));
+      const r = ps(script);
+      return r.status === 0 && /\\bok\\b/.test(String(r.stdout || ''));
     },
   };
 }
