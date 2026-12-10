@@ -311,6 +311,23 @@ test('gatewayFacts : relevé Windows (processus du port, parents, plages réserv
   assert.equal(D.gatewayStatus(g, { port: 8787, platform: 'win32' }).ok, false, 'la passerelle qui répond n\'est pas celle de l\'app');
 });
 
+test('gatewayFacts : reconnaît le gardien Windows par le PID FS-CLI même si CommandLine est masqué', async () => {
+  const chain = [
+    { pid: 21, ppid: 22, name: 'node.exe', cmd: '' },
+    { pid: 22, ppid: 23, name: 'node.exe', cmd: '' },
+    { pid: 23, ppid: 1, name: 'conhost.exe', cmd: '' },
+  ];
+  const run = async () => ({ ok: true, stdout: JSON.stringify({ procs: [], chain, excluded: '' }) + '\\r\\n' });
+  const g = await D.gatewayFacts(8787, {
+    platform: 'win32', run,
+    probe: async () => ({ answers: true, fsCli: true, pid: 21 }),
+    portOpen: async () => true,
+  });
+  assert.equal(g.owner.kind, 'app');
+  assert.equal(g.kept, true);
+  assert.match(D.gatewayStatus(g, { port: 8787, platform: 'win32' }).detail, /sous gardien/);
+});
+
 test('gatewayFacts : relevé macOS / Linux (lsof, ps) simulé ; passerelle de l\'app sous launchd', async () => {
   const run = async (cmd, args) => {
     if (cmd === 'pgrep') return { ok: true, stdout: '701\n' };
