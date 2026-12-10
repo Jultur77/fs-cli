@@ -12,7 +12,7 @@ const MODELS = [{ name: 'claude-opus-5-5', labelOverride: 'Claude Opus 5.5' }, {
 /** tout va bien : chaque test abîme une partie */
 const facts = (over = {}) => ({
   version: '3.63.0', platform: 'win32', port: 8787,
-  settings: { deploymentMode: '3p', url: 'http://127.0.0.1:8787', version: '3.63.0', models: MODELS },
+  settings: { deploymentMode: '3p', disableDeploymentModeChooser: true, url: 'http://127.0.0.1:8787', version: '3.63.0', models: MODELS },
   expected: MODELS, session: 'ok',
   startup: { kind: 'raccourci du dossier Démarrage', node: 'C:\\Program Files\\nodejs\\node.exe', cliJs: 'C:\\outils\\fs-cli\\cli.js', nodeExists: true, cliExists: true, supervised: false },
   gateway: { answers: true, kept: true, pids: [10, 11] }, stops: [], crashes: [], app: { installed: true, running: false },
@@ -71,17 +71,25 @@ test('diagnose : app pas branchée → problème, avec la commande à lancer', (
   assert.ok(!d.lines.some(x => x.label === 'Modèles du sélecteur'), 'pas de comparaison sans réglages');
 });
 
-test('diagnose : mode 1P ou mode tiers non forcé → problème, avec la commande pour imposer 3P', () => {
-  for (const deploymentMode of ['1p', undefined]) {
-    const settings = { ...facts().settings, deploymentMode };
+test('diagnose : forçage 3P moderne, verrou de compatibilité et absence de forçage', () => {
+  const modern = D.diagnose(facts(), { now: NOW }).lines.find(x => x.label === 'Forçage du mode 3P');
+  assert.equal(modern.level, 'ok');
+  assert.match(modern.detail, /deploymentMode=3p/);
+
+  const legacy = D.diagnose(facts({ settings: { ...facts().settings, deploymentMode: undefined, disableDeploymentModeChooser: true } }), { now: NOW })
+    .lines.find(x => x.label === 'Forçage du mode 3P');
+  assert.equal(legacy.level, 'ok');
+  assert.match(legacy.detail, /compatibilité/);
+
+  for (const settings of [
+    { ...facts().settings, deploymentMode: '1p' },
+    { ...facts().settings, deploymentMode: undefined, disableDeploymentModeChooser: false },
+  ]) {
     const d = D.diagnose(facts({ settings }), { now: NOW });
-    const l = d.lines.find(x => x.label === 'Mode de déploiement');
+    const l = d.lines.find(x => x.label === 'Forçage du mode 3P');
     assert.equal(l.level, 'bad');
-    assert.match(l.detail, deploymentMode === '1p' ? /1P configuré/ : /mode 3P non forcé/);
     assert.match(l.fix, /fs-cli app-install/);
   }
-  const enabled = D.diagnose(facts(), { now: NOW }).lines.find(x => x.label === 'Mode de déploiement');
-  assert.equal(enabled.level, 'ok');
 });
 
 test('diagnose : app ouverte depuis avant l\'écriture des réglages → problème réparable (elle ne les lit qu\'à son démarrage)', () => {
