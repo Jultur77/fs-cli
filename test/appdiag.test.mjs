@@ -51,7 +51,7 @@ test('diagnose : tout va bien → que des OK, rien à réparer', () => {
 
 test('diagnose : (vu le 03/12) fichiers de deux versions → installation en tête, réinstaller, pas de --reparer de la passerelle', () => {
   const f = facts({ install: { ok: false, mismatch: true, error: "The requested module '../native.js' does not provide an export named 'normQuotes'" },
-    installCmd: 'npm.cmd install -g https://github.com/0xBlxck/fs-cli/archive/refs/heads/main.tar.gz', gateway: { answers: false, portOpen: false } });
+    installCmd: 'npm.cmd install -g https://github.com/Jultur77/fs-cli/archive/refs/heads/main.tar.gz', gateway: { answers: false, portOpen: false } });
   const d = D.diagnose(f, { now: NOW });
   assert.equal(d.lines[0].label, 'Installation de FS-CLI');
   assert.equal(d.lines[0].level, 'bad');
@@ -231,8 +231,9 @@ test('diagnose : France Student injoignable, pare-feu, panne du serveur → chac
   assert.match(srv.detail, /erreur 502/);
 });
 
-test('netReason : nom introuvable → message DNS, sans exception', async () => {
-  assert.match(await D.netReason('nexiste-pas.invalid'), /adresse introuvable/);
+test('netReason : nom introuvable → message DNS, sans exception ni vrai réseau', async () => {
+  const lookup = async () => { const e = new Error('getaddrinfo ENOTFOUND'); e.code = 'ENOTFOUND'; throw e; };
+  assert.match(await D.netReason('nexiste-pas.invalid', { lookup }), /adresse introuvable : ENOTFOUND/);
 });
 
 // ── qui tient le port : passerelle de l'app, lancée à la main, bloquée, autre programme ──

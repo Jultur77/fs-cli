@@ -5,6 +5,15 @@ export const WHATS_NEW = [
     'App Claude : les anciennes versions qui ne comprennent pas encore le nouveau réglage du mode France Student reçoivent aussi l’ancien verrou de compatibilité. Elles restent donc branchées sur France Student au lieu de revenir au mode normal d’Anthropic. Relance `fs-cli app-install` une fois pour l’avoir',
     '`fs-cli app-diagnostic` reconnaît cet ancien verrou : il ne dit plus à tort que le mode France Student n’est pas forcé quand seule l’ancienne instruction est présente',
   ] },
+  { version: '3.64.8', items: [
+    'App Claude : `fs-cli app-install` force le mode France Student dans les réglages gérés, pour qu’un ancien choix du mode normal d’Anthropic ne contourne plus la passerelle. Relance `fs-cli app-install` une fois pour l’avoir',
+    '`fs-cli app-diagnostic` dit clairement si Claude est resté en mode normal au lieu du mode France Student, avec la commande pour corriger',
+    'Mise à jour sous Windows : si la passerelle de l’app Claude ne s’arrête pas, la mise à jour est annulée au lieu de remplacer ses fichiers pendant qu’elle tourne',
+  ] },
+  { version: '3.64.7', items: [
+    'App Claude sous Windows : la passerelle est relancée plus sûrement. FS-CLI vérifie que l’ancienne est vraiment arrêtée avant de dire que le redémarrage a réussi',
+    '`fs-cli app-diagnostic` reconnaît le gardien de la passerelle même quand Windows masque les informations de ses processus',
+  ] },
   { version: '3.64.6', items: [
     'App Claude : `fs-cli app-install` vérifie que l’app s’est vraiment fermée avant de dire « réussi ». Si elle reste ouverte, elle garde les anciens réglages : l’installation le dit maintenant, avec quoi faire, au lieu d’annoncer 5/5 (vu le 10/12 : diagnostic tout vert, aucune demande reçue par la passerelle)',
     '`fs-cli app-diagnostic` repère l’app ouverte depuis avant l’écriture des réglages (elle ne les lit qu’à son démarrage), même sur une installation d’avant cette version ; `--reparer` la ferme complètement et la rouvre',

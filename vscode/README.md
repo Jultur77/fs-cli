@@ -11,7 +11,7 @@ Le chat de **FS-CLI** (agent France Student AI) dans un panneau de ton éditeur.
 
 ## Installation
 
-1. Installe FS-CLI : `npm install -g github:0xBlxck/fs-cli`, puis lance `fs-cli` une fois pour te connecter.
+1. Installe FS-CLI : `npm install -g github:Jultur77/fs-cli`, puis lance `fs-cli` une fois pour te connecter.
 2. Télécharge `fs-cli-vscode-*.vsix` depuis les [releases](https://github.com/0xBlxck/fs-cli/releases).
 3. Dans l'éditeur, ouvre les Extensions, puis **⋯ › Installer depuis un VSIX…**.
 

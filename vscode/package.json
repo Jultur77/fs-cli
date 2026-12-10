@@ -6,7 +6,7 @@
   "publisher": "0xblxck",
   "license": "MIT",
   "icon": "media/icon.png",
-  "repository": { "type": "git", "url": "https://github.com/0xBlxck/fs-cli" },
+  "repository": { "type": "git", "url": "https://github.com/Jultur77/fs-cli" },
   "engines": { "vscode": "^1.85.0" },
   "categories": ["AI", "Chat", "Other"],
   "keywords": ["france student", "agent", "chat", "ai", "fs-cli"],

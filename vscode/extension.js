@@ -18,7 +18,7 @@ let cliPathCache;                          // Windows : chemin de cli.js ; Mac/L
 let loginInfoCache;                        // Mac/Linux : ce que voit le shell de connexion (PATH, node, fs-cli, préfixe npm)
 const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
-const INSTALL_CMD = 'npm install -g github:0xBlxck/fs-cli';
+const INSTALL_CMD = 'npm install -g github:Jultur77/fs-cli';
 
 // asynchrone et mémorisé : un execSync bloquait tout le processus d'extensions jusqu'à 15 s (30 s quand il était appelé deux fois)
 let npmRootPromise = null;
@@ -290,7 +290,7 @@ class Chat {
       if (this.proc === p) this.proc = null;                            // sinon start() croirait le CLI encore lancé
       const missing = /ENOENT/.test(e.message);
       if (missing && !IS_WIN) { cliPathCache = undefined; return this.post({ type: 'exit', code: -1, notFound: true, message: notFoundMessage({ node: cmd !== 'fs-cli' }) }); }
-      this.post({ type: 'exit', code: -1, message: missing ? (cmd === 'node' ? 'Node.js introuvable dans le PATH de l\'éditeur. Installe Node.js (nodejs.org) puis redémarre l\'éditeur.' : 'FS-CLI introuvable. Installe-le : npm install -g github:0xBlxck/fs-cli') : e.message });
+      this.post({ type: 'exit', code: -1, message: missing ? (cmd === 'node' ? 'Node.js introuvable dans le PATH de l\'éditeur. Installe Node.js (nodejs.org) puis redémarre l\'éditeur.' : 'FS-CLI introuvable. Installe-le : npm install -g github:Jultur77/fs-cli') : e.message });
     });
     p.on('exit', code => {
       if (this.proc !== p) return;

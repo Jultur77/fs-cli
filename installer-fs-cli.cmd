@@ -7,7 +7,7 @@ rem "installer-fs-cli.cmd --essai" affiche les commandes sans rien installer.
 title Installation de FS-CLI
 set "RUN="
 if /i "%~1"=="--essai" set "RUN=echo [essai]"
-set "PKG=https://github.com/0xBlxck/fs-cli/archive/refs/heads/main.tar.gz"
+set "PKG=https://github.com/Jultur77/fs-cli/archive/refs/heads/main.tar.gz"
 
 echo.
 echo  Installation de FS-CLI (client communautaire de France Student)

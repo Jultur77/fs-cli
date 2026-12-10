@@ -58,9 +58,9 @@ test('installation : script lancé par npm après l\'installation ; commande aff
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(pkg.scripts.postinstall, 'node src/postinstall.js');
   assert.ok(pkg.files.includes('src/'), 'src/postinstall.js livré dans le paquet');
-  assert.match(installCmd('win32'), /^npm\.cmd install -g https:\/\/github\.com\/0xBlxck\/fs-cli\/archive\/refs\/heads\/main\.tar\.gz$/);
+  assert.match(installCmd('win32'), /^npm\.cmd install -g https:\/\/github\.com\/Jultur77\/fs-cli\/archive\/refs\/heads\/main\.tar\.gz$/);
   assert.match(installCmd('darwin'), /^npm install -g /);
   const readme = fs.readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  assert.match(readme, /npm\.cmd install -g https:\/\/github\.com\/0xBlxck\/fs-cli/);
+  assert.match(readme, /npm\.cmd install -g https:\/\/github\.com\/Jultur77\/fs-cli/);
   assert.doesNotMatch(readme, /Set-ExecutionPolicy/, 'plus besoin de changer la sécurité de Windows');
 });

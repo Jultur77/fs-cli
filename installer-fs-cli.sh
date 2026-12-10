@@ -3,7 +3,7 @@
 # France Student, panneau dans les éditeurs (VS Code, Cursor, Antigravity…), app Claude de bureau si elle est installée.
 # « bash installer-fs-cli.sh --essai » affiche les commandes sans rien installer.
 set -u
-PKG="https://github.com/0xBlxck/fs-cli/archive/refs/heads/main.tar.gz"
+PKG="https://github.com/Jultur77/fs-cli/archive/refs/heads/main.tar.gz"
 RUN=""
 [ "${1:-}" = "--essai" ] && RUN="echo [essai]"
 OS="$(uname -s)"

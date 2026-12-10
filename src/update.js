@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { verifyInstall, tagTarball } from './selfheal.js';
+import { verifyInstall, tagTarball, rememberGoodVersion } from './selfheal.js';
 import { HOME_DIR, VERSION } from './config.js';
 
 export const REPO = 'Jultur77/fs-cli';
@@ -232,6 +232,7 @@ export async function updateAll(deps = {}) {
   const git = exists(path.join(root, '.git'));                     // installé depuis un clone git : git pull au lieu de npm
   const u = await (deps.check ?? (() => checkUpdate({ force: true })))().catch(() => ({}));
   if (deps.onlyIfNewer && !u?.newer) { log(`FS-CLI : déjà à jour (v${u?.current || VERSION}), rien à faire`); return 0; }
+  rememberGoodVersion(u?.current || VERSION); // version qui marche avant la mise à jour : cible du retour arrière
   log(u?.latest ? (u.newer ? `FS-CLI : v${u.current} → v${u.latest}` : `FS-CLI : déjà en v${u.current}, réinstallation (panneau compris)`) : 'FS-CLI : version en ligne inconnue (GitHub injoignable ?), on essaie quand même');
   // modules de l'après-npm chargés AVANT npm : sinon ce processus (ancien code) chargerait des fichiers neufs qui attendent
   // d'autres fichiers neufs → la même erreur « does not provide an export named » que la mise à jour doit éviter

@@ -253,12 +253,12 @@ const policyModels = v => { if (Array.isArray(v)) return v; try { const j = JSON
 const announcedVersion = v => { const t = typeof v === 'string' ? v : JSON.stringify(v || ''); return /fs-cli-(\d+\.\d+\.\d+)/.exec(t)?.[1] || null; };
 
 /** pourquoi api.francestudent.org est injoignable : DNS, connexion refusée, délai… (texte court, jamais d'exception) */
-export async function netReason(host = 'api.francestudent.org') {
-  const dns = await import('node:dns');
-  try { await dns.promises.lookup(host); } catch (e) { return `adresse introuvable : ${e.code || 'DNS'}, pas d'internet ou DNS bloqué`; }
-  const https = await import('node:https');
+export async function netReason(host = 'api.francestudent.org', { lookup, request } = {}) {
+  const doLookup = lookup ?? (await import('node:dns')).promises.lookup;
+  try { await doLookup(host); } catch (e) { return `adresse introuvable : ${e.code || 'DNS'}, pas d'internet ou DNS bloqué`; }
+  const doRequest = request ?? (await import('node:https')).request;
   return new Promise(resolve => {
-    const req = https.request({ host, method: 'HEAD', path: '/', timeout: 8000 }, res => { res.resume(); resolve(`le serveur répond (${res.statusCode}) : réessaie`); });
+    const req = doRequest({ host, method: 'HEAD', path: '/', timeout: 8000 }, res => { res.resume(); resolve(`le serveur répond (${res.statusCode}) : réessaie`); });
     req.on('timeout', () => { req.destroy(); resolve('délai dépassé : connexion trop lente ou filtrée'); });
     req.on('error', e => resolve(`connexion impossible : ${e.code || e.message}`));
     req.end();

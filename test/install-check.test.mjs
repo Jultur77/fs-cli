@@ -120,6 +120,23 @@ test('repairInstall : réinstalle, vérifie ; pas deux fois en 10 min après un 
   assert.equal(S.repairInstall({ root: ROOT, say: () => {} }).tried, false, 'clone git');
 });
 
+test('repairInstall : sans version précédente fournie, revient à la dernière version fonctionnelle retenue', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fs-cli-good-'));
+  try {
+    const root = path.join(dir, 'node_modules', 'fs-cli');
+    fs.mkdirSync(root, { recursive: true });
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '3.64.9' }));
+    const goodVersionFile = path.join(dir, 'version-ok.json');
+    assert.equal(S.rememberGoodVersion('3.64.8', { file: goodVersionFile }), true);
+    assert.equal(S.lastGoodVersion({ file: goodVersionFile }), '3.64.8');
+    const specs = [];
+    const r = S.repairInstall({ root, goodVersionFile, say: () => {}, writeStamp: () => {}, stamp: null,
+      npm: s => { specs.push(s); return true; }, verify: () => ({ ok: false }) });
+    assert.equal(r.ok, false);
+    assert.deepEqual(specs, [S.TARBALL, S.TARBALL, S.tagTarball('3.64.8')]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('startAutoUpdate : nouvelle version + passerelle au repos → lancée une fois ; occupée → plus tard', async () => {
   const timers = [];
   const mk = (busy, newer) => {

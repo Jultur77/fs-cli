@@ -98,7 +98,7 @@ test('FS-CLI absent sous Windows : message d\'installation lisible (plus le text
   const fr = "'fs-cli' n'est pas reconnu en tant que commande interne\r\nou externe, un programme ex\uFFFDcutable ou un fichier de commandes.";
   const m = T.notFoundExitMessage(1, fr, { win: true });
   assert.match(m, /^FS-CLI introuvable/);
-  assert.match(m, /npm install -g github:0xBlxck\/fs-cli/);
+  assert.match(m, /npm install -g github:Jultur77\/fs-cli/);
   assert.doesNotMatch(m, /\uFFFD|reconnu/, 'le texte illisible de cmd.exe n\'est plus affiché');
   assert.ok(T.notFoundExitMessage(1, "'fs-cli' n\uFFFDest pas reconnu en tant que commande interne", { win: true }), 'apostrophe mal décodée');
   assert.ok(T.notFoundExitMessage(1, "'fs-cli' is not recognized as an internal or external command,", { win: true }), 'Windows en anglais');

@@ -27,7 +27,7 @@ Ferme puis rouvre le terminal (sinon il ne connaît pas encore `npm`).
 **2. Installe FS-CLI** (dans PowerShell, cmd ou Git Bash, la même commande) :
 
 ```powershell
-npm.cmd install -g https://github.com/0xBlxck/fs-cli/archive/refs/heads/main.tar.gz
+npm.cmd install -g https://github.com/Jultur77/fs-cli/archive/refs/heads/main.tar.gz
 ```
 
 `npm.cmd` plutôt que `npm` : un Windows neuf bloque les scripts PowerShell, donc `npm` y répond « l'exécution de scripts est désactivée sur ce système ». `npm.cmd` marche partout, sans toucher à la sécurité de Windows.
@@ -78,7 +78,7 @@ Sans Homebrew : l'installeur **LTS** de <https://nodejs.org> (sur un Mac Apple S
 **2. Installe FS-CLI** (archive GitHub : git n'est pas nécessaire) :
 
 ```bash
-npm install -g https://github.com/0xBlxck/fs-cli/archive/refs/heads/main.tar.gz
+npm install -g https://github.com/Jultur77/fs-cli/archive/refs/heads/main.tar.gz
 ```
 
 Si npm répond `EACCES` / `permission denied` (Node installé avec le .pkg de nodejs.org ou par le système), **n'utilise pas sudo** : il laisserait des fichiers à root dans `~/.npm` et `/update` redemanderait un mot de passe à chaque version. Fais plutôt une fois :
@@ -453,7 +453,7 @@ Une faille ? Signale-la en privé (onglet *Security* → *Report a vulnerability
 ## Contribuer
 
 ```bash
-git clone https://github.com/0xBlxck/fs-cli.git
+git clone https://github.com/Jultur77/fs-cli.git
 cd fs-cli
 git config core.hooksPath .githooks   # bloque tout commit contenant un secret
 node cli.js                           # ou : npm link, puis fs-cli

@@ -18,6 +18,29 @@ export const CORE_MODULES = ['src/gateway/launch.js', 'src/gateway/index.js', 's
 export const REPAIRED_ENV = 'FS_CLI_REPARE';                     // posée sur la commande relancée : pas de seconde réparation en boucle
 const HOME = () => process.env.FS_CLI_HOME || path.join(os.homedir(), '.fs-cli');
 const STAMP = () => path.join(HOME(), 'reparation.json');
+const GOOD_VERSION = () => path.join(HOME(), 'version-ok.json');
+const validVersion = v => /^\d+\.\d+\.\d+$/.test(String(v || '')) ? String(v) : null;
+
+/** version déclarée par l'installation présente (null si illisible) */
+export function installedVersion(root) {
+  try { return validVersion(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version); } catch { return null; }
+}
+
+/** retient la dernière version connue comme fonctionnelle, pour pouvoir y revenir si une réparation échoue */
+export function rememberGoodVersion(version, { file = GOOD_VERSION() } = {}) {
+  const v = validVersion(version);
+  if (!v) return false;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ version: v, at: Date.now() }));
+    return true;
+  } catch { return false; }
+}
+
+/** dernière version fonctionnelle retenue (null si aucune) */
+export function lastGoodVersion({ file = GOOD_VERSION() } = {}) {
+  try { return validVersion(JSON.parse(fs.readFileSync(file, 'utf8')).version); } catch { return null; }
+}
 export const REPAIR_EVERY_MS = 10 * 60_000;                      // au plus une réparation toutes les 10 min (réseau coupé, GitHub en panne…)
 
 /** npm du Node qui tourne (à côté de node.exe sous Windows : le PATH du démarrage automatique ne l'a pas toujours) */
@@ -76,7 +99,10 @@ export function repairInstall(deps = {}) {
   say('FS-CLI : installation incomplète (mise à jour coupée en route). Réparation automatique, 1 à 2 min…');
   let ok = npm(TARBALL) && verify(root).ok;
   if (!ok) ok = npm(TARBALL) && verify(root).ok;                   // second essai (fichier verrouillé un instant, réseau)
-  if (!ok && deps.previous) ok = npm(tagTarball(deps.previous)) && verify(root).ok;   // la version d'avant, qui marchait
+  // Dernier recours : la dernière version connue comme fonctionnelle. À défaut, le tag officiel de la version
+  // déclarée par l'installation cassée donne au moins un ensemble de fichiers cohérent.
+  const previous = validVersion(deps.previous) || lastGoodVersion({ file: deps.goodVersionFile }) || installedVersion(root);
+  if (!ok && previous) ok = npm(tagTarball(previous)) && verify(root).ok;
   (deps.writeStamp ?? writeStamp)({ at: now, ok });
   say(ok ? 'FS-CLI réparé : on reprend.' : `Réparation impossible pour l'instant (Internet ?). Elle sera réessayée au prochain lancement.`);
   return { ok, tried: true, reason: ok ? '' : 'npm ou vérification en échec' };
@@ -88,7 +114,7 @@ export function repairInstall(deps = {}) {
  * seulement : stdout peut être un canal (serveur MCP, panneau VS Code).
  */
 export async function runEntry(load, { root, script, argv = process.argv.slice(2), env = process.env } = {}) {
-  try { return await load(); }
+  try { const r = await load(); rememberGoodVersion(installedVersion(root)); return r; }
   catch (e) {
     const msg = String(e?.message || e);
     if (!MODULE_MISMATCH.test(msg) || env[REPAIRED_ENV] === '1') throw e;
