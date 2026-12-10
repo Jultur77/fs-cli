@@ -314,6 +314,9 @@ $o | ConvertTo-Json -Depth 5 -Compress`;
     const top = chain[0];
     g.owner = { pid: top.pid, name: top.name, cmd: top.cmd, kind: ownerKind(chain, { port, fsCli: g.fsCli }) };
     if (g.owner.kind === 'app' && chain[1] && isGatewayCmd(chain[1].cmd)) g.kept = true;
+    // Windows may hide CommandLine for processes owned by another elevation level. The gateway's own
+    // x-fs-cli-pid header is authoritative; a Node parent is the keeper spawned by the startup shortcut.
+    if (g.fsCli && info.pid && chain[0]?.pid === info.pid && String(chain[1]?.name || '').toLowerCase() === 'node.exe') g.kept = true;
   }
   return g;
 }
